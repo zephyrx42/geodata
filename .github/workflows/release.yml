@@ -1,0 +1,205 @@
+name: Build and release geodata
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  repository_dispatch:
+    types: [trigger-release]
+  workflow_dispatch:
+    inputs:
+      xray_tag:
+        description: Xray Release tag (blank uses latest)
+        type: string
+      awa_commit:
+        description: AWAvenue commit SHA (blank uses latest)
+        type: string
+      publish:
+        description: Publish the verified build to GitHub
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: geodata-release
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.build.outputs.built }}
+      source_key: ${{ steps.sources.outputs.source_key }}
+      xray_tag: ${{ steps.sources.outputs.xray_tag }}
+      awa_commit: ${{ steps.sources.outputs.awa_commit }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          python-version: '3.13'
+          enable-cache: true
+      - run: uv sync --locked
+
+      - name: Resolve input versions
+        id: sources
+        env:
+          GH_TOKEN: ${{ github.token }}
+          XRAY_TAG: ${{ inputs.xray_tag }}
+          AWA_COMMIT: ${{ inputs.awa_commit }}
+        run: |
+          args=()
+          [[ -z "$XRAY_TAG" ]] || args+=(--xray-tag "$XRAY_TAG")
+          [[ -z "$AWA_COMMIT" ]] || args+=(--awa-commit "$AWA_COMMIT")
+          uv run --locked python build.py resolve "${args[@]}" --source-revision "$GITHUB_SHA" --github-output "$GITHUB_OUTPUT"
+
+      - name: Check if this snapshot was published
+        id: existing
+        if: github.event_name != 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_KEY: ${{ steps.sources.outputs.source_key }}
+        run: |
+          releases=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate)
+          already=$(jq -s --arg marker "<!-- geodata-source:${SOURCE_KEY} -->" \
+            'any(.[][]; .draft == false and (.assets | length) == 24 and ((.body // "") | contains($marker)))' <<< "$releases")
+          echo "published=$already" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/setup-go@v7.1.0
+        if: steps.existing.outputs.published != 'true'
+        with:
+          go-version: '1.27.0'
+          cache: false
+
+      - name: Install pinned conversion tools
+        if: steps.existing.outputs.published != 'true'
+        run: |
+          source .github/tool-versions.env
+          export GOBIN="$RUNNER_TEMP/geodata-bin"
+          mkdir -p "$GOBIN"
+          go install "github.com/metacubex/geo/cmd/geo@$GEO_VERSION"
+          archive="sing-box-${SING_BOX_VERSION}-linux-amd64.tar.gz"
+          curl --fail --location --retry 3 --max-time 120 \
+            "https://github.com/SagerNet/sing-box/releases/download/v${SING_BOX_VERSION}/${archive}" \
+            --output "$RUNNER_TEMP/$archive"
+          printf '%s  %s\n' "$SING_BOX_LINUX_SHA256" "$RUNNER_TEMP/$archive" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$GOBIN" --strip-components=1 "${archive%.tar.gz}/sing-box"
+          echo "$GOBIN" >> "$GITHUB_PATH"
+
+      - name: Test and build
+        id: build
+        if: steps.existing.outputs.published != 'true'
+        env:
+          XRAY_TAG: ${{ steps.sources.outputs.xray_tag }}
+          AWA_COMMIT: ${{ steps.sources.outputs.awa_commit }}
+        run: |
+          uv run --locked python -m unittest discover -s tests
+          uv run --locked python build.py build --xray-tag "$XRAY_TAG" --awa-commit "$AWA_COMMIT" --source-revision "$GITHUB_SHA"
+          echo 'built=true' >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v7.0.2
+        if: steps.build.outputs.built == 'true'
+        with:
+          name: geodata-dist
+          path: dist/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 3
+
+  publish:
+    needs: build
+    if: >-
+      needs.build.outputs.built == 'true' && github.ref_name == github.event.repository.default_branch &&
+      ((github.event_name == 'workflow_dispatch' && inputs.publish) ||
+       (github.event_name != 'workflow_dispatch' && vars.GEODATA_PUBLISH == 'true'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: geodata-dist
+          path: dist
+
+      - name: Prepare release metadata
+        id: meta
+        env:
+          XRAY_TAG: ${{ needs.build.outputs.xray_tag }}
+          AWA_COMMIT: ${{ needs.build.outputs.awa_commit }}
+          SOURCE_KEY: ${{ needs.build.outputs.source_key }}
+        run: |
+          tag=$(date -u +%Y%m%d%H%M%S)
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          {
+            echo "Xray-rules-dat: $XRAY_TAG"
+            echo "AWAvenue: $AWA_COMMIT"
+            echo "Geodata: $GITHUB_SHA"
+            echo
+            echo "<!-- geodata-source:$SOURCE_KEY -->"
+            echo '<!-- geodata-managed -->'
+          } > "$RUNNER_TEMP/release-notes.md"
+
+      - uses: actions/attest@v4.2.2
+        if: github.event.repository.private == false
+        with:
+          subject-path: dist/release/*
+
+      - name: Publish release branch snapshot
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: |
+          git -C dist/mirror init --initial-branch=release
+          git -C dist/mirror config user.name 'github-actions[bot]'
+          git -C dist/mirror config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C dist/mirror add --all
+          git -C dist/mirror commit -m "$TAG"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w 0)"
+          echo "::add-mask::$auth"
+          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
+            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
+            git -C dist/mirror push --force "https://github.com/${GITHUB_REPOSITORY}.git" release
+
+      - uses: softprops/action-gh-release@v3.0.5
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: ${{ steps.meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          make_latest: true
+          body_path: ${{ runner.temp }}/release-notes.md
+          fail_on_unmatched_files: true
+          files: dist/release/*
+
+      - name: Purge jsDelivr cache for main assets
+        continue-on-error: true
+        working-directory: dist/mirror
+        run: |
+          shopt -s nullglob
+          for file in SOURCES* geoip/* geosite/*.dat* geosite/srs/category-ads-all.* geosite/clash/category-ads-all.*; do
+            [[ -f "$file" ]] || continue
+            curl --fail --silent --show-error --location --max-time 12 \
+              "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release/${file}" --output /dev/null || true
+          done
+
+      - name: List releases beyond the six-version retention target
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          releases=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate)
+          jq -rs '[.[][] | select(.draft == false and ((.body // "") | contains("<!-- geodata-managed -->"))
+                     and (.tag_name | test("^[0-9]{14}$")))] | sort_by(.published_at) | reverse | .[6:] | .[].tag_name' \
+            <<< "$releases" | while IFS= read -r tag; do
+              printf -- '- 维护者可清理 `%s`：`gh release delete %s --cleanup-tag --yes --repo %s`\n' \
+                "$tag" "$tag" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+            done

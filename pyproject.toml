@@ -1,0 +1,12 @@
+[project]
+name = "geodata"
+version = "0.1.0"
+description = "转换 Xray GeoIP 和 GeoSite 数据并合并 AWAvenue 广告规则"
+requires-python = ">=3.10"
+dependencies = [
+    "maxminddb>=3,<4",
+    "protobuf>=5.26,<8",
+]
+
+[tool.uv]
+package = false
