@@ -140,7 +140,15 @@ jobs:
         run: |
           tag=$(date -u +%Y%m%d%H%M%S)
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          case "$GITHUB_EVENT_NAME" in
+            schedule) notes="Automatically published by scheduled workflow." ;;
+            workflow_dispatch) notes="Manually triggered via GitHub Actions." ;;
+            repository_dispatch) notes="Automatically published by repository dispatch." ;;
+            *) notes="Published by GitHub Actions." ;;
+          esac
           {
+            echo "$notes"
+            echo
             echo "Xray-rules-dat: $XRAY_TAG"
             echo "AWAvenue: $AWA_COMMIT"
             echo "Geodata: $GITHUB_SHA"
