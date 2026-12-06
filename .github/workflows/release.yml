@@ -149,9 +149,8 @@ jobs:
           {
             echo "$notes"
             echo
-            echo "Xray-rules-dat: $XRAY_TAG"
-            echo "AWAvenue: $AWA_COMMIT"
-            echo "Geodata: $GITHUB_SHA"
+            echo "- Xray-rules-dat: [$XRAY_TAG](https://github.com/XTLS/Xray-rules-dat/releases/tag/$XRAY_TAG)"
+            echo "- AWAvenue: [${AWA_COMMIT:0:7}](https://github.com/TG-Twilight/AWAvenue-Ads-Rule/commit/$AWA_COMMIT)"
             echo
             echo "<!-- geodata-source:$SOURCE_KEY -->"
             echo '<!-- geodata-managed -->'
