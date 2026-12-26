@@ -198,15 +198,14 @@ jobs:
               "https://purge.jsdelivr.net/gh/${GITHUB_REPOSITORY}@release/${file}" --output /dev/null || true
           done
 
-      - name: List releases beyond the six-version retention target
-        continue-on-error: true
+      - name: Delete releases and tags beyond the seven-version retention target
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           releases=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=100" --paginate)
           jq -rs '[.[][] | select(.draft == false and ((.body // "") | contains("<!-- geodata-managed -->"))
-                     and (.tag_name | test("^[0-9]{14}$")))] | sort_by(.published_at) | reverse | .[6:] | .[].tag_name' \
+                     and (.tag_name | test("^[0-9]{14}$")))] | sort_by(.published_at) | reverse | .[7:] | .[].tag_name' \
             <<< "$releases" | while IFS= read -r tag; do
-              printf -- '- 维护者可清理 `%s`：`gh release delete %s --cleanup-tag --yes --repo %s`\n' \
-                "$tag" "$tag" "$GITHUB_REPOSITORY" >> "$GITHUB_STEP_SUMMARY"
+              echo "Deleting old release and tag: ${tag}"
+              gh release delete "$tag" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY"
             done

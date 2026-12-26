@@ -134,9 +134,9 @@ uv run --locked python build.py build --out-dir dist
 
 ### GitHub Actions
 
-[发布工作流](.github/workflows/release.yml)每天 UTC 03:30 检查上游，并支持手动运行。默认只构建并上传 Actions 产物；要发布，可在默认分支手动勾选 `publish`，或设置仓库变量 `GEODATA_PUBLISH=true` 启用定时发布。
+[发布工作流](.github/workflows/release.yml)每天 UTC 03:30 检查上游，并支持手动运行。默认只构建并上传 Actions 产物；设置仓库变量 `GEODATA_PUBLISH=true` 启用定时发布。
 
-发布会更新 `release` 分支并创建带有 UTC 时间戳的 Release。工作流列出超过最近六个自动版本的 Release 和标签，供维护者确认后清理。
+发布会更新 `release` 分支并创建带有 UTC 时间戳的 Release，只保留最新的 7 个自动版本。
 
 ## 源码与许可
 
