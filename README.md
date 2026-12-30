@@ -2,13 +2,11 @@
 
 Geodata 是 [Xray-rules-dat](https://github.com/XTLS/Xray-rules-dat) 的下游，提供 Mihomo MetaDB、Xray GeoSite、sing-box SRS 和 Mihomo classical 规则集。
 
-GeoIP 取自 Xray-rules-dat 的 Lite 和 Full 版本。上游基于 [IPinfo Lite](https://ipinfo.io/lite)，并补充地区路由和常用服务所需的 IP 数据，覆盖 IPv4 和 IPv6。本项目保留其类别和网段，将数据转换为 MetaDB。
+GeoIP 取自 Xray-rules-dat 的 Lite 和 Full 版本；本项目保留其类别和网段，将数据转换为 MetaDB。
 
-GeoSite 取自 Xray-rules-dat 的标准版。上游基于 [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community)，并补充地区域名规则。本项目将 [AWAvenue](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 并入 `category-ads-all`，再用合并后的数据生成各格式的域名规则。
+GeoSite 取自 Xray-rules-dat 的标准版；本项目将 [AWAvenue-Ads-Rule](https://github.com/TG-Twilight/AWAvenue-Ads-Rule) 并入 `category-ads-all`，再用合并后的数据生成各格式的域名规则。
 
 ## 快速下载
-
-以下链接在首次发布后可用，始终指向最新版本。
 
 | 数据 | 文件名 | GitHub Releases |
 | --- | --- | --- |
@@ -19,15 +17,17 @@ GeoSite 取自 Xray-rules-dat 的标准版。上游基于 [v2fly/domain-list-com
 | GeoSite 规则集 | `geosite-srs.tar.gz` / `geosite-clash.tar.gz` | [sing-box SRS](https://github.com/zephyrx42/geodata/releases/latest/download/geosite-srs.tar.gz) / [Mihomo YAML](https://github.com/zephyrx42/geodata/releases/latest/download/geosite-clash.tar.gz) |
 | 广告规则明文、数据来源 | `geoads.txt` / `SOURCES` | [广告规则明文](https://github.com/zephyrx42/geodata/releases/latest/download/geoads.txt) / [数据来源](https://github.com/zephyrx42/geodata/releases/latest/download/SOURCES) |
 
-### GeoIP Lite 与 Full
+### GeoIP
 
 Lite 和 Full 都包含地区路由所需的类别、私有网段和常用服务网段。如果还需要按国家或地区的地理归属匹配 IP，或者需要全球 Anycast 地址，请下载 Full。
 
-两版都可以用 `in-cn` 匹配适合从中国大陆直连的 IP。Lite 的 `cn` 是 `in-cn` 的兼容别名，Full 的 `cn` 则按地理归属匹配。类别和数据来源见 [Xray-rules-dat 的 GeoIP 说明](https://github.com/XTLS/Xray-rules-dat/blob/geoip/README.md)。如果只需要几个类别，可直接从 [上游 `release` 分支](https://github.com/XTLS/Xray-rules-dat/tree/release/geoip)下载对应的 MRS、SRS 或 Clash 规则。
+两版都可以用 `in-cn` 匹配适合从中国大陆直连的 IP。Lite 的 `cn` 是 `in-cn` 的兼容别名，Full 的 `cn` 则按地理归属匹配。
 
-### GeoSite 全库与独立广告库
+类别和数据来源见 [Xray-rules-dat 的 GeoIP 说明](https://github.com/XTLS/Xray-rules-dat/blob/geoip/README.md)，如果只需要几个类别，可直接从 [上游 `release` 分支](https://github.com/XTLS/Xray-rules-dat/tree/release/geoip)下载对应的 MRS、SRS 或 Clash 规则。
 
-`geosite.dat` 保留上游标准版的全部类别和属性，其中 `category-ads-all` 默认包含 AWAvenue。SRS 和 Mihomo classical YAML 从同一份合并后的数据生成，也可以按类别下载。
+### GeoSite
+
+`geosite.dat` 保留上游标准版的全部类别和属性，其中 `category-ads-all` 默认包含 AWAvenue-Ads-Rule。SRS 和 Mihomo classical YAML 同样由同一份合并后的数据生成。
 
 如果只需要广告规则，可以下载小一些的 `geoads.dat`。它只包含一个名为 `ads` 的类别，内容与全库中合并后的 `category-ads-all` 相同。`geoads.txt` 供查看规则内容。
 
@@ -35,7 +35,7 @@ Lite 和 Full 都包含地区路由所需的类别、私有网段和常用服务
 
 ### GitHub Releases
 
-[发布页](https://github.com/zephyrx42/geodata/releases)提供完整数据文件、规则集归档，以及仍保留的历史版本。GeoIP Full 的原文件和 gzip、两个规则集归档、`geoads.txt` 仅在这里提供。
+[Releases](https://github.com/zephyrx42/geodata/releases)提供完整数据文件、规则集归档，以及仍保留的历史版本。GeoIP Full 的原文件和 gzip、两个规则集归档、`geoads.txt` 仅在这里提供。
 
 自动更新可使用以下固定地址。将 `<文件名>` 换成所需文件名，即可获取最新版本：
 
@@ -51,14 +51,18 @@ https://github.com/zephyrx42/geodata/releases/latest/download/<文件名>
 https://raw.githubusercontent.com/zephyrx42/geodata/release/<路径>
 ```
 
-如果无法访问 GitHub，可以使用 jsDelivr 镜像，路径与 `release` 分支相同：
+<details>
+
+<summary>无法访问 GitHub 时，可改用 jsDelivr 镜像，路径与 `release` 分支相同</summary>
 
 - 默认：`https://cdn.jsdelivr.net/gh/zephyrx42/geodata@release/<路径>`
 - Fastly：`https://fastly.jsdelivr.net/gh/zephyrx42/geodata@release/<路径>`
 
-建议优先从 GitHub 下载。[jsDelivr 有文件和包大小限制](https://github.com/jsdelivr/jsdelivr#restrictions)；如果分支中找不到所需类别，请下载对应的完整规则集归档。
+\* jsDelivr 受[单文件体积限制](https://github.com/jsdelivr/jsdelivr#restrictions)，即便是逐分类或增量文件也可能因体积过大而无法下载，建议优先从 GitHub 下载；
 
-每个数据文件都有对应的 `<文件名>.sha256sum`，可在同一位置下载。要查看本次构建使用的上游版本、下载地址和摘要，请下载 `SOURCES`。
+</details>
+
+每个数据文件都有对应的 `.sha256sum` 校验文件。
 
 ## 使用
 
@@ -82,7 +86,7 @@ https://raw.githubusercontent.com/zephyrx42/geodata/release/<路径>
 }
 ```
 
-更新目标必须是资源目录中已存在的文件。Xray 会自动解压 `.dat.gz`。如果只更新独立广告库，把示例中的下载文件名改为 `geoads.dat.gz`，目标文件改为 `geoads.dat`。其他选项见 [Xray 的 Geodata 配置说明](https://xtls.github.io/en/config/geodata.html)。
+更新目标必须是资源目录中已存在的文件。Xray 会自动解压 `.dat.gz`。其他选项见 [Xray 的 Geodata 配置说明](https://xtls.github.io/en/config/geodata.html)。
 
 ### Mihomo
 
@@ -120,7 +124,7 @@ geox-url:
 
 ### 本地构建
 
-构建需要 Python、[uv](https://docs.astral.sh/uv/)、`geo` 和 `sing-box`，工具版本见 [.github/tool-versions.env](.github/tool-versions.env)。请将两个工具加入 `PATH`，或用 `--geo` 和 `--sing-box` 指定本地二进制的路径。自行编译 `geo` 时才需要 Go。
+构建需要 Python、[uv](https://docs.astral.sh/uv/)、`geo` 和 `sing-box`，工具版本见 [.github/tool-versions.env](.github/tool-versions.env)。请将两个工具加入 `PATH`，或用 `--geo` 和 `--sing-box` 指定本地二进制的路径。
 
 ```bash
 uv sync --locked
@@ -128,7 +132,7 @@ uv run --locked python -m unittest discover -s tests -v
 uv run --locked python build.py build --out-dir dist
 ```
 
-输出目录必须尚不存在。`dist/release/` 存放 Release 附件，`dist/mirror/` 存放 `release` 分支快照。
+输出目录必须尚不存在；`dist/release/` 存放 Release 附件，`dist/mirror/` 存放 `release` 分支快照。
 
 默认使用最新的上游版本。要重跑已有版本，可用 `--xray-tag` 和 `--awa-commit` 固定输入；也可以用 `--input-dir` 指向含 `geoip-lite.dat`、`geoip-full.dat`、上游 `geosite.dat` 和 `AWAvenue-Ads-Rule-Geosite.txt` 的目录，进行离线构建。只需要 DAT 和 MetaDB 时，加上 `--dat-only`。
 
