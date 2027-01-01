@@ -1,0 +1,32 @@
+{
+  "awavenue_commit": "0fa882e1479d6482d3311d8913de878e018585f0",
+  "converter_sha256": {
+    "geo": "df5d0bcc16b1c4bd776f63dbc2e384f1c496a0842aa2d485430fa1808c4531f3",
+    "sing-box": "9e78e52b356858f8175d60277010067b0962c85d80b07a9e641e9653153c3649"
+  },
+  "inputs": {
+    "AWAvenue-Ads-Rule-Geosite.txt": {
+      "bytes": 26420,
+      "sha256": "4c343d08dc29c63006ae14b3d22beeb65e1d6175007105bdaf0c646124aa25c5",
+      "url": "https://raw.githubusercontent.com/TG-Twilight/AWAvenue-Ads-Rule/0fa882e1479d6482d3311d8913de878e018585f0/Filters/AWAvenue-Ads-Rule-Geosite.txt"
+    },
+    "geoip-full.dat": {
+      "bytes": 58758818,
+      "sha256": "8b9827de7d7fd4ef05c6c2ff268a317630133aa49548d7a8f52de45c746b10a2",
+      "url": "https://github.com/XTLS/Xray-rules-dat/releases/download/20261231231936/geoip-full.dat.gz"
+    },
+    "geoip-lite.dat": {
+      "bytes": 2153697,
+      "sha256": "0f2da5e9839049c3773efd6473e72e5793c694cbc984aa4629598bd435bbeab2",
+      "url": "https://github.com/XTLS/Xray-rules-dat/releases/download/20261231231936/geoip-lite.dat.gz"
+    },
+    "geosite.dat": {
+      "bytes": 7770596,
+      "sha256": "8c698bab62ca924bb0b49478fbe022aa21e58e59d54d1449fa8b6ffb1437407c",
+      "url": "https://github.com/XTLS/Xray-rules-dat/releases/download/20261231231936/geosite.dat.gz"
+    }
+  },
+  "source_key": "bab6e26607e4e2e59377e74623762c3329e80c5f763879512752294064981b69",
+  "source_revision": "b7f690da094afbc72e9c2f8c420332127783833b",
+  "xray_tag": "20261231231936"
+}
